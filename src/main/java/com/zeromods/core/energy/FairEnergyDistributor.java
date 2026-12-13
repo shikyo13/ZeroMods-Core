@@ -1,60 +1,75 @@
 package com.zeromods.core.energy;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.IntBinaryOperator;
 
-/** Fair delivery from a shared pool, with independent per-recipient cycle limits. */
+/** Fair delivery from a shared pool, with optional per-recipient cycle limits. */
 public final class FairEnergyDistributor {
     public record Result(long transferred, int nextIndex) {}
 
     private FairEnergyDistributor() {}
 
-    /** The sender returns only the FE actually accepted by the indexed recipient. */
+    /** The sender returns only the energy actually accepted by the indexed recipient. */
     public static Result distribute(long available, int[] limits, int cursor, IntBinaryOperator sender) {
         if (limits.length == 0 || available <= 0) return new Result(0, cursor);
-        int count = limits.length;
+        return deliver(available, limits.length, limits.clone(), cursor, sender);
+    }
+
+    /**
+     * Share one budget without per-recipient limits. Advance the starting recipient
+     * after an even split, or resume after the last recipient of a remainder unit.
+     * A cycle in which nobody accepts energy leaves the cursor unchanged.
+     */
+    public static Result distributeEqually(int available, int count, int cursor, IntBinaryOperator sender) {
+        if (count < 0) throw new IllegalArgumentException("Negative recipient count");
+        if (count == 0 || available <= 0) return new Result(0, cursor);
+        return deliver(available, count, null, cursor, sender);
+    }
+
+    private static Result deliver(long available, int count, int[] room, int cursor, IntBinaryOperator sender) {
         int start = Math.floorMod(cursor, count);
-        int next = start;
-        int[] delivered = new int[count];
-        List<Integer> accepting = new ArrayList<>(count);
-        for (int offset = 0; offset < count; offset++) {
-            int index = (start + offset) % count;
-            if (limits[index] > 0) accepting.add(index);
+        int next = room == null ? (start + 1) % count : start;
+        int[] accepting = new int[count];
+        int active = 0;
+        for (int offset = 0, index = start; offset < count; offset++) {
+            if (room == null || room[index] > 0) accepting[active++] = index;
+            if (++index == count) index = 0;
         }
+        if (active == 0) return new Result(0, start);
         long remaining = available;
-
-        while (remaining > 0 && !accepting.isEmpty()) {
-            long share = remaining / accepting.size();
-            long remainder = remaining % accepting.size();
-            long sentThisPass = 0;
-            List<Integer> stillAccepting = new ArrayList<>(accepting.size());
-            for (int slot = 0; slot < accepting.size(); slot++) {
-                int index = accepting.get(slot);
-                int offer = (int) Math.min(limits[index] - delivered[index],
-                        share + (slot < remainder ? 1 : 0));
-                int sent = offer == 0 ? 0 : Math.max(0, Math.min(offer, sender.applyAsInt(index, offer)));
-                delivered[index] += sent;
+        while (remaining > 0 && active > 0) {
+            long share = remaining / active;
+            long remainder = remaining % active;
+            long before = remaining;
+            int retained = 0;
+            for (int slot = 0; slot < active; slot++) {
+                int index = accepting[slot];
+                long portion = share + (slot < remainder ? 1 : 0);
+                int offer = room == null ? (int) portion : (int) Math.min(room[index], portion);
+                int sent = send(sender, index, offer);
+                if (room != null) room[index] -= sent;
                 remaining -= sent;
-                sentThisPass += sent;
-                if (sent > 0 && slot < remainder) next = (index + 1) % count;
-                if (sent == offer && delivered[index] < limits[index]) stillAccepting.add(index);
+                if (sent > 0 && slot < remainder) next = index + 1 == count ? 0 : index + 1;
+
+                // Compact in cursor order. A zero offer leaves the recipient eligible.
+                if (sent == offer && (room == null || room[index] > 0)) accepting[retained++] = index;
             }
-            if (sentThisPass == 0 && stillAccepting.size() == accepting.size()) break;
-            accepting = stillAccepting;
+            if (remaining == before && retained == active) break;
+            active = retained;
         }
 
-        // Native-energy adapters can reject all of the smaller fair shares.
-        // Pool their remainder, while retaining the same per-cycle limits.
-        for (int offset = 0; remaining > 0 && offset < count; offset++) {
-            int index = (start + offset) % count;
-            int offer = (int) Math.min(remaining, Math.max(0, limits[index] - delivered[index]));
-            if (offer == 0) continue;
-            int sent = Math.max(0, Math.min(offer, sender.applyAsInt(index, offer)));
-            delivered[index] += sent;
+        // Some adapters accept only whole native units. Retry the pooled remainder once.
+        for (int offset = 0, index = start; remaining > 0 && offset < count; offset++) {
+            int offer = room == null ? (int) remaining : (int) Math.min(remaining, room[index]);
+            int sent = send(sender, index, offer);
             remaining -= sent;
-            if (sent > 0) next = (index + 1) % count;
+            if (sent > 0) next = index + 1 == count ? 0 : index + 1;
+            if (++index == count) index = 0;
         }
-        return new Result(available - remaining, next);
+        return new Result(available - remaining, room == null && remaining == available ? cursor : next);
+    }
+
+    private static int send(IntBinaryOperator sender, int index, int offer) {
+        if (offer <= 0) return 0;
+        return Math.max(0, Math.min(offer, sender.applyAsInt(index, offer)));
     }
 }

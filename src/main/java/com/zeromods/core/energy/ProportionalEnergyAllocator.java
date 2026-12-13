@@ -17,8 +17,11 @@ public final class ProportionalEnergyAllocator {
         if (requestedEnergy <= 0 || capacities.length == 0) return allocation;
 
         long totalCapacity = 0;
+        int first = capacities[0];
+        boolean equal = true;
         for (int capacity : capacities) {
-            totalCapacity = Math.addExact(totalCapacity, Math.max(0, (long) capacity));
+            if (capacity != first) equal = false;
+            totalCapacity += Math.max(0, capacity);
         }
         if (totalCapacity == 0) return allocation;
 
@@ -30,51 +33,78 @@ public final class ProportionalEnergyAllocator {
             return allocation;
         }
 
+        if (equal) {
+            int share = (int) (energy / capacities.length);
+            int extra = (int) (energy % capacities.length);
+            Arrays.fill(allocation, 0, extra, share + 1);
+            Arrays.fill(allocation, extra, allocation.length, share);
+            return allocation;
+        }
+
+        // A remainder is smaller than totalCapacity. When there is space, use the
+        // low bits for the reverse index so equal remainders favor earlier entries.
+        int bits = Integer.SIZE - Integer.numberOfLeadingZeros(capacities.length - 1);
+        boolean packed = totalCapacity - 1 <= (Long.MAX_VALUE >>> bits);
+        long indexMask = (1L << bits) - 1;
         long[] remainders = new long[capacities.length];
         long allocated = 0;
         for (int i = 0; i < capacities.length; i++) {
-            int capacity = Math.max(0, capacities[i]);
-            if (capacity == 0) continue;
+            int capacity = capacities[i];
+            if (capacity <= 0) continue;
 
-            QuotientRemainder result = multiplyDivide(energy, capacity, totalCapacity);
-            allocation[i] = Math.toIntExact(result.quotient());
-            remainders[i] = result.remainder();
-            allocated += result.quotient();
-        }
-
-        int unitsRemaining = Math.toIntExact(energy - allocated);
-        Integer[] indices = new Integer[capacities.length];
-        for (int i = 0; i < indices.length; i++) indices[i] = i;
-        Arrays.sort(indices, (left, right) -> {
-            int byRemainder = Long.compare(remainders[right], remainders[left]);
-            return byRemainder != 0 ? byRemainder : Integer.compare(left, right);
-        });
-
-        for (int index : indices) {
-            if (unitsRemaining == 0) break;
-            if (allocation[index] < Math.max(0, capacities[index])) {
-                allocation[index]++;
-                unitsRemaining--;
+            long remainder;
+            long product = energy * capacity;
+            if (product >= 0 && Math.multiplyHigh(energy, capacity) == 0) {
+                allocation[i] = (int) (product / totalCapacity);
+                remainder = product % totalCapacity;
+            } else {
+                BigInteger[] result = BigInteger.valueOf(energy).multiply(BigInteger.valueOf(capacity))
+                        .divideAndRemainder(BigInteger.valueOf(totalCapacity));
+                allocation[i] = result[0].intValueExact();
+                remainder = result[1].longValueExact();
             }
+            remainders[i] = packed ? (remainder << bits) | (indexMask - i) : remainder;
+            allocated += allocation[i];
         }
-
-        if (unitsRemaining != 0) {
-            throw new IllegalStateException("Unable to conserve proportional energy allocation");
+        int unitsRemaining = Math.toIntExact(energy - allocated);
+        if (unitsRemaining == 0) return allocation;
+        if (unitsRemaining == 1) {
+            int best = 0;
+            for (int i = 1; i < remainders.length; i++) {
+                if (remainders[i] > remainders[best]) best = i;
+            }
+            allocation[best]++;
+        } else if (packed) {
+            Arrays.sort(remainders);
+            for (int i = remainders.length - unitsRemaining; i < remainders.length; i++) {
+                int index = (int) (indexMask - (remainders[i] & indexMask));
+                allocation[index]++;
+            }
+        } else {
+            awardLargeRemainders(allocation, remainders, unitsRemaining);
         }
         return allocation;
     }
 
-    private static QuotientRemainder multiplyDivide(long value, int multiplier, long divisor) {
-        try {
-            long product = Math.multiplyExact(value, (long) multiplier);
-            return new QuotientRemainder(product / divisor, product % divisor);
-        } catch (ArithmeticException overflow) {
-            BigInteger[] result = BigInteger.valueOf(value)
-                    .multiply(BigInteger.valueOf(multiplier))
-                    .divideAndRemainder(BigInteger.valueOf(divisor));
-            return new QuotientRemainder(result[0].longValueExact(), result[1].longValueExact());
+    private static void awardLargeRemainders(int[] allocation, long[] remainders, int unitsRemaining) {
+        // Only the cutoff matters. Award exact ties in original index order.
+        long[] sorted = remainders.clone();
+        Arrays.sort(sorted);
+        long cutoff = sorted[sorted.length - unitsRemaining];
+        for (int i = 0; i < allocation.length; i++) {
+            if (remainders[i] > cutoff) {
+                allocation[i]++;
+                unitsRemaining--;
+            }
+        }
+        for (int i = 0; unitsRemaining > 0 && i < allocation.length; i++) {
+            if (remainders[i] == cutoff) {
+                allocation[i]++;
+                unitsRemaining--;
+            }
+        }
+        if (unitsRemaining != 0) {
+            throw new IllegalStateException("Unable to conserve proportional energy allocation");
         }
     }
-
-    private record QuotientRemainder(long quotient, long remainder) {}
 }

@@ -78,4 +78,6 @@ Use `HexFieldPattern` with world-space coordinates, a shared impact origin and s
 
 Use `EnergyBuffer` when implementing a loader adapter. Simulate calls never mutate storage or invoke the dirty callback. Persistence restoration clamps to capacity without triggering a write callback. Host FE or Fabric transaction adapters must honor their own loader's commit/rollback semantics.
 
-`ProportionalEnergyAllocator` returns a conserved capacity-bounded plan. `FairEnergyDistributor` uses the amount actually accepted by recipients, with per-recipient cycle limits and a rotating cursor. Keep resource extraction and delivery on the server thread. Allocation itself does not move energy or authorize connections.
+`ProportionalEnergyAllocator.allocate` splits energy in proportion to capacity and breaks ties by index. It returns a plan without moving energy.
+
+Use `FairEnergyDistributor.distribute` when each recipient has a separate limit. Use `distributeEqually` for one shared integer budget with no individual limits. Pass a callback that returns how much each authorized recipient actually accepted. Subtract only that amount from the source and retain the returned cursor for the next cycle. Both methods retry pooled remainders for recipients that require whole native units. Keep extraction and delivery on the server thread.
