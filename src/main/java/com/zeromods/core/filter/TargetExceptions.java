@@ -34,6 +34,7 @@ public final class TargetExceptions {
   }
 
   public void copyFrom(TargetExceptions source) {
+    if (source == this) return;
     clear();
     included.addAll(source.included);
     excluded.addAll(source.excluded);
@@ -48,7 +49,7 @@ public final class TargetExceptions {
     if (!eligible(selection, subject, owner)) return false;
     if (names(excluded, subject, owner, matcher)) return false;
     if (names(included, subject, owner, matcher)) return true;
-    return selection.matches(subject, owner);
+    return selection.matchesEligible(subject);
   }
 
   /** Whether an included target names an eligible subject. */
@@ -65,6 +66,7 @@ public final class TargetExceptions {
 
   private static boolean names(LinkedHashSet<FilterTarget> targets,
       EntitySelection.Subject subject, UUID owner, TargetMatcher matcher) {
+    if (targets.isEmpty()) return false;
     for (var target : targets) if (matcher.matches(target, subject, owner)) return true;
     return false;
   }

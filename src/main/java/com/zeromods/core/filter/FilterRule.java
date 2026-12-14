@@ -6,18 +6,27 @@ import java.util.function.Predicate;
  */
 public final class FilterRule<T> implements Predicate<T> {
     private final Predicate<T> eligible;
-    private final List<Predicate<T>> categories, constraints;
+    private final Predicate<T>[] categories, constraints;
     private final boolean inverted;
     public FilterRule(Predicate<T> eligible, List<Predicate<T>> categories,
             List<Predicate<T>> constraints, boolean inverted) {
-        this.eligible = Objects.requireNonNull(eligible); this.categories = List.copyOf(categories);
-        this.constraints = List.copyOf(constraints); this.inverted = inverted;
+        this.eligible = Objects.requireNonNull(eligible); this.categories = predicates(categories);
+        this.constraints = predicates(constraints); this.inverted = inverted;
+    }
+    @SuppressWarnings("unchecked")
+    private static <T> Predicate<T>[] predicates(List<Predicate<T>> source) {
+        return List.copyOf(source).toArray(Predicate[]::new);
     }
     public boolean test(T target) {
         if (target == null || !eligible.test(target)) return false;
-        boolean match = categories.stream().anyMatch(p -> p.test(target))
-                && constraints.stream().allMatch(p -> p.test(target));
-        return inverted != match;
+        for (int i = 0; i < categories.length; i++) {
+            if (!categories[i].test(target)) continue;
+            for (int j = 0; j < constraints.length; j++) {
+                if (!constraints[j].test(target)) return inverted;
+            }
+            return !inverted;
+        }
+        return inverted;
     }
     /** Same truth table for adapters that already evaluate Minecraft tags and entity properties. */
     public static boolean result(boolean eligible, boolean categoryMatch, boolean constraintsMatch, boolean inverted) {

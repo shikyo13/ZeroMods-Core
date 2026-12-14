@@ -6,6 +6,9 @@ import java.util.*;
 public final class NetworkDirectory<N> {
     private final Map<UUID,ManagedNetwork<N>> networks = new LinkedHashMap<>();
     private final Set<N> loaded = new HashSet<>();
+    // Internal server-thread traversal. Capture membership once, without copying node data.
+    List<ManagedNetwork<N>> entries() { return List.copyOf(networks.values()); }
+
     public void put(ManagedNetwork<N> network) {
         Objects.requireNonNull(network);
         if (networks.putIfAbsent(network.id(), network) != null) throw new IllegalArgumentException("Duplicate network ID");
@@ -34,12 +37,10 @@ public final class NetworkDirectory<N> {
     /** Explicit split; caller supplies a persisted new ID. Unloaded nodes stay with the original network. */
     public ManagedNetwork<N> split(UUID originalId, UUID newId, String name, Set<N> moved) {
         var original = get(originalId).orElseThrow();
-        if (networks.containsKey(newId) || moved.isEmpty() || !original.nodes().containsAll(moved) || moved.size() == original.nodes().size())
+        if (networks.containsKey(newId) || moved.isEmpty() || !loaded.containsAll(moved) || !original.nodes().containsAll(moved) || moved.size() == original.nodes().size())
             throw new IllegalArgumentException("Invalid split");
         var created = new ManagedNetwork<N>(newId, original.kind(), name, original.owner());
-        original.memberIds().forEach(created::addMember);
-        var saved = original.snapshot(); created.access(saved.publicUse(), saved.discoverable());
-        saved.properties().forEach(created::property);
+        original.copyPolicyTo(created);
         moved.forEach(created::addNode); moved.forEach(original::removeNode); put(created); return created;
     }
     public void clear() { networks.clear(); loaded.clear(); }

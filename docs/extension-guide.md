@@ -10,6 +10,8 @@ Snapshot/restore round trips must preserve IDs, names, members and historical an
 
 `ManagedNetwork.property` supports namespaced, bounded strings for mod-specific persisted metadata. Keep secrets out of client-visible snapshots. The host is responsible for permission checks and synchronization; do not send a full server snapshot merely because a GUI is open.
 
+Pass each observed address at most once to `PhysicalNetworkReconciler`. A missing chunk does not prove that its connections were removed. Include a missing block in the observed set only after checking its loaded position. An explicit `NetworkDirectory.split` accepts only loaded nodes. Preserve the order of components and the first node in each component to keep the chosen network identity stable.
+
 ## Persistent node identities
 
 Use `NodeIdentities.reconcile` before physical topology reconciliation when node addresses can
@@ -38,6 +40,8 @@ side effects, acknowledgements and persistence. FE's NBT schema is deliberately 
 rejects stale revisions rather than rebasing independent properties. These are distinct policies,
 not interchangeable wire protocols.
 
+Use `SettingsSession.reset(actor, expectedRevision)` for a whole-session reset. It checks permissions and the revision, then clears overrides in one operation. A repeated reset returns `UNCHANGED`. A property editor can instead send the defaults for just its own keys as one atomic edit. An immutable snapshot can be reused until a setting or the schema changes.
+
 The server is authoritative. Send the expected revision with an edit, apply it on the server thread, and return the new snapshot or a clear rejection. Preserve text focus while receiving acknowledgements. Flush valid debounced text edits when leaving the screen.
 
 Use `CanvasFit`/`FittedScreen` for one coordinate transform across rendering, hover, clicks, releases and drags. Use its `drawLabel` and `drawParagraph` helpers for bounded text with full-text hover disclosure; pass mouse coordinates in the fitted canvas when rendering. Create a `UiTheme` per visual style; do not mutate a global palette. Current consumer screen layouts are retained during extraction; new screens should compose Core components and keep domain-specific navigation in the mod.
@@ -59,6 +63,8 @@ Use separate `DirectionalRules` instances for separate purposes (blocking vs sen
 ## Animated tutorials
 
 Implement `TutorialScene<GuiGraphics, Component>` with a stable scene ID, title, finite duration, caption, full caption list for layout, and render method. Group scenes in `TutorialLesson` with a namespaced lesson ID and content revision.
+
+Use `seekAndPause(seconds)` for scrubbing. The next playback frame establishes a fresh clock, so paused time never advances the lesson. Compute the active chapter page after updating the clock and draw the caption for the same scene.
 
 Open `TutorialScreen` explicitly from a help button, supplying the parent screen, title, help text, theme and initial chapter. Core supplies chapter paging, pause/play, replay, previous/next, keyboard navigation and seeking. Scene content keeps a 480×180 design canvas; the player scales it to its viewport.
 

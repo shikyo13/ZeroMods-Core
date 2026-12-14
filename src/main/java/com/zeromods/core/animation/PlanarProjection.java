@@ -3,7 +3,8 @@ package com.zeromods.core.animation;
 /** Geometry-independent reveal for a rectangular field in world-plane coordinates. */
 public final class PlanarProjection {
   public static final int FIRST_PRESET = 3;
-  public static final int PRESET_COUNT = FIRST_PRESET + SphereFormation.values().length;
+  private static final SphereFormation[] STYLES = SphereFormation.values();
+  public static final int PRESET_COUNT = FIRST_PRESET + STYLES.length;
   public static final int DURATION_TICKS = 80;
   private static final float CELL_SIZE = .5f, DISSOLVE_CELL_SIZE = .25f, FRONT_WIDTH = .045f;
   private static final int FAN_RAYS = 12, RIBS = 8;
@@ -75,7 +76,7 @@ public final class PlanarProjection {
 
   public static SphereFormation style(int formation) {
     if (!selected(formation)) throw new IllegalArgumentException("Not a projection preset");
-    return SphereFormation.values()[formation - FIRST_PRESET];
+    return STYLES[formation - FIRST_PRESET];
   }
 
   public static String label(int formation) {

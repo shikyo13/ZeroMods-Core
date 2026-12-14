@@ -9,6 +9,7 @@ public final class TutorialPlaybackController {
     private double elapsedSeconds;
     private boolean paused;
     private long lastFrameNanos;
+    private boolean clockStarted;
 
     public TutorialPlaybackController(double[] durations, int initialScene) {
         if (durations.length == 0 || Arrays.stream(durations).anyMatch(value -> !Double.isFinite(value) || value <= 0.0D)) {
@@ -19,11 +20,14 @@ public final class TutorialPlaybackController {
     }
 
     public void onFrame(long nowNanos) {
-        if (lastFrameNanos == 0L) {
+        if (!clockStarted) {
+            clockStarted = true;
             lastFrameNanos = nowNanos;
             return;
         }
-        double delta = Math.min(0.25D, Math.max(0.0D, (nowNanos - lastFrameNanos) / 1_000_000_000.0D));
+        long elapsed = nowNanos - lastFrameNanos;
+        if (elapsed <= 0) return;
+        double delta = Math.min(0.25D, elapsed / 1_000_000_000.0D);
         lastFrameNanos = nowNanos;
         if (!paused) {
             advance(delta);
@@ -53,24 +57,31 @@ public final class TutorialPlaybackController {
             return;
         }
         paused = !paused;
-        lastFrameNanos = 0L;
+        clockStarted = false;
     }
 
     public void replay() {
         elapsedSeconds = 0.0D;
         paused = false;
-        lastFrameNanos = 0L;
+        clockStarted = false;
     }
 
     public void seek(double seconds) {
         if (!Double.isFinite(seconds)) return;
         elapsedSeconds = Math.max(0.0D, Math.min(duration(), seconds));
-        lastFrameNanos = 0L;
+        clockStarted = false;
+    }
+
+    public void seekAndPause(double seconds) {
+        if (!Double.isFinite(seconds)) return;
+        seek(seconds);
+        paused = true;
     }
 
     public void setPaused(boolean value) {
+        if (paused == value) return;
         paused = value;
-        lastFrameNanos = 0L;
+        clockStarted = false;
     }
 
     public void previous() {
@@ -91,7 +102,12 @@ public final class TutorialPlaybackController {
         sceneIndex = Math.max(0, Math.min(durations.length - 1, index));
         elapsedSeconds = 0.0D;
         paused = false;
-        lastFrameNanos = 0L;
+        clockStarted = false;
+    }
+
+    public int chapterPage(int perPage) {
+        if (perPage < 1) throw new IllegalArgumentException("Empty chapter page");
+        return sceneIndex / perPage;
     }
 
     public int sceneIndex() {

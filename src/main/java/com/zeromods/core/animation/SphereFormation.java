@@ -9,6 +9,7 @@ public enum SphereFormation {
   PROJECTED_SEED("Projected seed"),
   PLASMA_DISSOLVE("Plasma dissolve");
 
+  private static final SphereFormation[] STYLES = values();
   public static final double TAU = Math.PI * 2;
   private static final double FRONT_WIDTH = .035;
   private static final int HEX_ROWS = 24, HEX_COLUMNS = 64;
@@ -24,11 +25,11 @@ public enum SphereFormation {
   }
 
   public SphereFormation next() {
-    return values()[(ordinal() + 1) % values().length];
+    return STYLES[(ordinal() + 1) % STYLES.length];
   }
 
   public static SphereFormation fromId(String id) {
-    for (var style : values()) if (style.name().equals(id)) return style;
+    for (var style : STYLES) if (style.name().equals(id)) return style;
     return LASER_CURTAIN;
   }
 

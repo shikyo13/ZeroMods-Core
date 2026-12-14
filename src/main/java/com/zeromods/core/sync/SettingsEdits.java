@@ -22,20 +22,26 @@ public final class SettingsEdits {
   public static <S, V> Result<S> apply(S current, List<Change<V>> changes,
       Map<String, ? extends Property<S, V>> schema, UnaryOperator<S> copy, boolean atomic) {
     if (changes.size() > schema.size()) throw new IllegalArgumentException("Too many settings edits");
-    S result = copy.apply(current);
     var seen = new HashSet<String>();
+    var pending = new ArrayList<Change<V>>(changes.size());
     boolean conflict = false;
     for (var change : changes) {
+      if (change == null || change.key() == null || !seen.add(change.key()))
+        throw new IllegalArgumentException("Missing or repeated property");
       var property = schema.get(change.key());
-      if (property == null || !seen.add(change.key()))
-        throw new IllegalArgumentException("Unknown or repeated property");
+      if (property == null) throw new IllegalArgumentException("Unknown property");
       if (!property.accepts(change.before()) || !property.accepts(change.after()))
         throw new IllegalArgumentException("Invalid property value");
       var value = property.read(current);
       if (Objects.equals(value, change.after())) continue;
-      if (!Objects.equals(value, change.before())) { conflict = true; continue; }
-      property.write(result, change.after());
+      if (!Objects.equals(value, change.before())) conflict = true;
+      else pending.add(change);
     }
-    return new Result<>(atomic && conflict ? copy.apply(current) : result, conflict);
+    // Validate the entire edit before invoking a writer, even when a conflict was seen.
+    S result = copy.apply(current);
+    if (!atomic || !conflict) {
+      for (var change : pending) schema.get(change.key()).write(result, change.after());
+    }
+    return new Result<>(result, conflict);
   }
 }

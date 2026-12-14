@@ -6,9 +6,21 @@ import java.util.List;
 public final class ImpactWaves implements HexFieldPattern.Ripples {
   public static final ImpactWaves NONE = new ImpactWaves(List.of());
   public record Wave(float u, float v, float age) {}
-  private final List<Wave> waves;
+  private static final float[] X = new float[HexFieldPattern.RING_SEGMENTS + 1];
+  private static final float[] Y = new float[HexFieldPattern.RING_SEGMENTS + 1];
+  static {
+    for (int i = 0; i < X.length; i++) {
+      double angle = i * Math.PI * 2 / HexFieldPattern.RING_SEGMENTS;
+      X[i] = (float) Math.cos(angle);
+      Y[i] = (float) Math.sin(angle);
+    }
+  }
+  private final Wave[] waves;
 
-  public ImpactWaves(List<Wave> waves) { this.waves = List.copyOf(waves); }
+  public ImpactWaves(List<Wave> waves) {
+    this.waves = waves.toArray(Wave[]::new);
+    for (var wave : this.waves) java.util.Objects.requireNonNull(wave);
+  }
 
   public static ImpactWaves single(float age, float u, float v) {
     return age >= 0 ? new ImpactWaves(List.of(new Wave(u, v, age))) : NONE;
@@ -30,6 +42,7 @@ public final class ImpactWaves implements HexFieldPattern.Ripples {
       total += value;
     }
     // Preserve a single crest; overlapping crests brighten smoothly without a whiteout.
+    if (total == strongest) return strongest;
     return strongest + (1 - strongest) * (float) (1 - Math.exp(-(total - strongest)));
   }
 
@@ -42,9 +55,8 @@ public final class ImpactWaves implements HexFieldPattern.Ripples {
       if (wave.u + radius < left || wave.u - radius > right
           || wave.v + radius < bottom || wave.v - radius > top) continue;
       for (int k = 0; k < segments; k++) {
-        double a = k * Math.PI * 2 / segments, b = (k + 1) * Math.PI * 2 / segments;
-        float x1 = wave.u + (float) Math.cos(a) * radius, y1 = wave.v + (float) Math.sin(a) * radius;
-        float x2 = wave.u + (float) Math.cos(b) * radius, y2 = wave.v + (float) Math.sin(b) * radius;
+        float x1 = wave.u + X[k] * radius, y1 = wave.v + Y[k] * radius;
+        float x2 = wave.u + X[k + 1] * radius, y2 = wave.v + Y[k + 1] * radius;
         if (Math.max(x1,x2) < left || Math.min(x1,x2) > right
             || Math.max(y1,y2) < bottom || Math.min(y1,y2) > top) continue;
         HexFieldPattern.ringSegment(stroke, x1, y1, x2, y2, color, fade);

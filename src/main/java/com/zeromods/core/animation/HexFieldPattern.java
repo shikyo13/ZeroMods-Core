@@ -2,6 +2,14 @@ package com.zeromods.core.animation;
 
 /** World-anchored hex lattice and impact rings shared by posts and surface rails. */
 public final class HexFieldPattern {
+  private static final float[] X = new float[7], Y = new float[7];
+  static {
+    for (int k = 0; k <= 6; k++) {
+      X[k] = (float) Math.cos(k * Math.PI / 3);
+      Y[k] = (float) Math.sin(k * Math.PI / 3);
+    }
+  }
+
   public static final int RING_SEGMENTS = 64;
 
   public static void ringSegment(Stroke stroke, float x1, float y1, float x2, float y2,
@@ -71,24 +79,22 @@ public final class HexFieldPattern {
             (float) Math.pow(Math.max(0, Math.cos(cx * .45f - time * .055f + cy * .32f)), 18);
         float wave = waves.sample(cx, cy, style);
         for (int k = 0; k < 6; k++) {
-          double a = k * Math.PI / 3, b = (k + 1) * Math.PI / 3;
           stroke.draw(
-              cx + (float) Math.cos(a) * .30f,
-              cy + (float) Math.sin(a) * .30f,
-              cx + (float) Math.cos(b) * .30f,
-              cy + (float) Math.sin(b) * .30f,
+              cx + X[k] * .30f,
+              cy + Y[k] * .30f,
+              cx + X[k + 1] * .30f,
+              cy + Y[k + 1] * .30f,
               .008f + wave * .012f,
               wave > .3 ? style.impactColor() : color,
               .085f + .075f * scan + .72f * wave);
         }
         if (wave > .1f)
           for (int k = 0; k < 3; k++) {
-            double a = k * Math.PI / 3, b = (k + 3) * Math.PI / 3;
             stroke.draw(
-                cx + (float) Math.cos(a) * .27f,
-                cy + (float) Math.sin(a) * .27f,
-                cx + (float) Math.cos(b) * .27f,
-                cy + (float) Math.sin(b) * .27f,
+                cx + X[k] * .27f,
+                cy + Y[k] * .27f,
+                cx + X[k + 3] * .27f,
+                cy + Y[k + 3] * .27f,
                 .028f,
                 color,
                 wave * .13f);

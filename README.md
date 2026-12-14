@@ -1,5 +1,7 @@
 # ZeroMods Core
 
+<img align="right" src="docs/images/project-logo.png" width="128" height="128" alt="ZeroMods Core">
+
 Shared library mod for ZeroTheAbsolute's tech mods. Mod ID: `zeromodscore`.
 
 Core owns reusable behavior. Mods supply their blocks, textures, sounds, tutorial scenes, connection policies, energy costs, and presets. It does not scan worlds, open tutorials, change narrator settings, or join unrelated mods' networks automatically.
@@ -29,7 +31,9 @@ Output: each adapter’s `build/libs/` directory. Minecraft 1.21.1 requires Java
 
 Field Emitters, Flux Pylons and the older Quantum-Flux development checkout use Gradle composite builds of this sibling directory. Forge and NeoForge consumer builds build Core automatically. Before building a Fabric consumer, build the matching Core adapter so Loom can remap its dependency: `./gradlew :fabric-1.21.1:build` or `./gradlew :fabric-1.20.1:build`. Field Emitters and Flux Pylons bundle Core on all five supported targets using the loader’s nested-jar support. Players do not need a separate Core download. The loader resolves one compatible Core version when several consumers are installed together. The older Quantum-Flux development checkout still uses a separate Core artifact.
 
-Core is a development API (0.1), currently 0.1.4. Consumers must require at least the version whose APIs they use, with an upper bound of 0.2.0 until the API stabilizes. A consumer built against 0.1.3 can use 0.1.4 within its declared `[0.1.3,0.2.0)` range. Published Core versions are immutable: changed library code must receive a new version. Test consumers together so nested dependency selection uses one compatible library. Field Emitters uses all five platform adapters. Other consumers must migrate their loader-specific code separately.
+Core is a development API (0.1), currently 0.1.5. Consumers must require at least the version whose APIs they use, with an upper bound of 0.2.0 until the API stabilizes. A consumer built against 0.1.3 can use 0.1.5 within its declared `[0.1.3,0.2.0)` range. Published Core versions are immutable: changed library code must receive a new version. Test consumers together so nested dependency selection uses one compatible library. Field Emitters uses all five platform adapters. Other consumers must migrate their loader-specific code separately.
+
+Run `./gradlew :check` to exercise the Java contracts for network membership, settings, filters, energy distribution, animation geometry, scaled controls and tutorial playback. The Minecraft adapters target the corresponding game and loader versions listed above.
 
 ## Unified networks
 

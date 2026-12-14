@@ -1,6 +1,6 @@
 plugins { id 'java-library' }
 group = 'com.zeromods'
-version = '0.1.4'
+version = '0.1.5'
 java { toolchain.languageVersion = JavaLanguageVersion.of(21); withSourcesJar() }
 tasks.withType(JavaCompile).configureEach { options.release = 17; options.encoding = 'UTF-8' }
 tasks.withType(AbstractArchiveTask).configureEach { preserveFileTimestamps = false; reproducibleFileOrder = true }
@@ -17,3 +17,20 @@ tasks.register('energyDistributionTest', JavaExec) {
     mainClass = 'com.zeromods.core.energy.EnergyDistributionTest'
 }
 tasks.named('check') { dependsOn energyDistributionTest }
+
+def contractChecks = [
+    networkLifecycle: 'network.NetworkLifecycleTest',
+    entitySelection: 'filter.SelectionTest',
+    settingsEdits: 'sync.SettingsTest',
+    tutorialPlayback: 'tutorial.PlaybackTest',
+    scaledControls: 'ui.CanvasFitTest',
+    impactGeometry: 'animation.ImpactTest'
+]
+contractChecks.each { checkName, type ->
+    def contract = tasks.register(checkName, JavaExec) {
+        dependsOn testClasses
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = "com.zeromods.core.${type}"
+    }
+    tasks.named('check') { dependsOn contract }
+}

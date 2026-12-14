@@ -36,8 +36,7 @@ final class TutorialSeekBar extends AbstractWidget {
     }
 
     private void seek(double mouseX) {
-        playback.seek((mouseX - getX()) / width * playback.duration());
-        playback.setPaused(true);
+        playback.seekAndPause((mouseX - getX()) / width * playback.duration());
     }
 
     @Override public void onClick(double mouseX, double mouseY) { seek(mouseX); }
@@ -50,8 +49,7 @@ final class TutorialSeekBar extends AbstractWidget {
         else if (keyCode == GLFW.GLFW_KEY_HOME) destination = 0;
         else if (keyCode == GLFW.GLFW_KEY_END) destination = playback.duration();
         else return super.keyPressed(keyCode, scanCode, modifiers);
-        playback.seek(destination);
-        playback.setPaused(true);
+        playback.seekAndPause(destination);
         return true;
     }
 

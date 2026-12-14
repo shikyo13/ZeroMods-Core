@@ -3,6 +3,7 @@
   "id": "zeromodscore",
   "version": "${version}",
   "name": "ZeroMods Core",
+  "icon": "assets/zeromodscore/icon.png",
   "description": "Shared networks, filters, UI, animation and tutorial services for ZeroMods.",
   "authors": [
     "ZeroTheAbsolute"

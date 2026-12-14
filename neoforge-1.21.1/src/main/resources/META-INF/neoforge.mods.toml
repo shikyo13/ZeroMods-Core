@@ -2,6 +2,7 @@ modLoader="javafml"
 loaderVersion="[4,)"
 license="All rights reserved"
 [[mods]]
+logoFile="assets/zeromodscore/icon.png"
 modId="zeromodscore"
 version="${version}"
 displayName="ZeroMods Core"

@@ -39,8 +39,8 @@ public abstract class FittedScreen extends Screen {
 
   /** A canvas rectangle in screen coordinates, kept inside the drawn area. */
   protected Rect2i screenRect(int x, int y, int width, int height) {
-    return new Rect2i((int) Math.ceil(x * fitScale), (int) Math.ceil(y * fitScale),
-        (int) Math.floor(width * fitScale), (int) Math.floor(height * fitScale));
+    var bounds = CanvasFit.inside(fitScale, x, y, width, height);
+    return new Rect2i(bounds.x(), bounds.y(), bounds.width(), bounds.height());
   }
 
   private boolean browser() {

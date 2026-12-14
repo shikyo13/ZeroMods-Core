@@ -29,8 +29,11 @@ public final class NodeIdentities {
       List<? extends Node<N>> loaded, Store<N> store) {
     var identities = new HashMap<ManagedNetwork<N>, Map<N, UUID>>();
     var previous = new HashMap<UUID, Member<N>>();
-    for (var snapshot : directory.snapshot()) {
-      var network = directory.get(snapshot.id()).orElseThrow();
+    var byPosition = new HashMap<N, List<ManagedNetwork<N>>>();
+    for (var network : directory.entries()) {
+      for (N position : network.nodes()) {
+        byPosition.computeIfAbsent(position, ignored -> new ArrayList<>(1)).add(network);
+      }
       var ids = new HashMap<>(store.read(network));
       ids.keySet().retainAll(network.nodes());
       identities.put(network, ids);
@@ -51,14 +54,12 @@ public final class NodeIdentities {
       }
       var pos = node.position();
       var old = previous.get(node.identity());
-      for (var entry : identities.entrySet()) {
-        var network = entry.getKey();
-        var known = entry.getValue().get(pos);
-        if (network.nodes().contains(pos)
-            && (known != null && !known.equals(node.identity())
-                || known == null && node.replacement())) {
+      for (var network : byPosition.getOrDefault(pos, List.of())) {
+        var members = identities.get(network);
+        var known = members.get(pos);
+        if (known != null ? !known.equals(node.identity()) : node.replacement()) {
           network.removeNode(pos);
-          entry.getValue().remove(pos);
+          members.remove(pos);
         }
       }
       if (old != null && !old.position.equals(pos)

@@ -15,10 +15,16 @@ final class TextOverflow {
 
   void clear() { overflow.clear(); }
 
+  private static String shorten(Font font, String value, int width) {
+    int dots = font.width("…");
+    return width < dots ? "" : font.plainSubstrByWidth(value, width - dots) + "…";
+  }
+
   void drawLabel(Font font, GuiGraphics graphics, String text, int x, int y, int width, int color) {
+    if (width <= 0) return;
     String visible = text;
     if (font.width(text) > width) {
-      visible = font.plainSubstrByWidth(text, Math.max(0, width - font.width("…"))) + "…";
+      visible = shorten(font, text, width);
       overflow.add(new Overflow(Component.literal(text), x, y, width, font.lineHeight));
     }
     graphics.drawString(font, visible, x, y, color, false);
@@ -26,6 +32,7 @@ final class TextOverflow {
 
   void drawParagraph(Font font, GuiGraphics graphics, Component text, int x, int y,
       int width, int height, int color) {
+    if (width <= 0 || height < font.lineHeight) return;
     var lines = font.split(text, width);
     int limit = Math.max(1, height / font.lineHeight);
     boolean clipped = lines.size() > limit;
@@ -34,7 +41,7 @@ final class TextOverflow {
         // Leave space for an ellipsis without cutting a multibyte glyph in half.
         var line = new StringBuilder();
         lines.get(i).accept((index, style, codepoint) -> { line.appendCodePoint(codepoint); return true; });
-        String visible = font.plainSubstrByWidth(line.toString(), Math.max(0, width - font.width("…"))) + "…";
+        String visible = shorten(font, line.toString(), width);
         graphics.drawString(font, visible, x, y + i * font.lineHeight, color, false);
       } else graphics.drawString(font, lines.get(i), x, y + i * font.lineHeight, color, false);
     }

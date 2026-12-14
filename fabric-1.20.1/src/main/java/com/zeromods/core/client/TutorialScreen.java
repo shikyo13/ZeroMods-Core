@@ -25,7 +25,9 @@ public final class TutorialScreen extends FittedScreen {
     private TutorialSeekBar timeline;
     private Transport previous, play, next;
     private boolean renderingWidgets;
+    private static final int PER_PAGE = 5;
     private int chapterPage;
+    private int displayedChapter = -1;
     private int left, top, panelWidth, panelHeight, sceneTop, sceneHeight, captionTop, controlsTop;
 
     public TutorialScreen(Screen parent, Component title, Component help,
@@ -43,21 +45,22 @@ public final class TutorialScreen extends FittedScreen {
     @Override protected void init() {
         fit(540, 344);
         chapters.clear();
-        chapterPage = playback.sceneIndex() / 5;
+        displayedChapter = -1;
+        chapterPage = playback.chapterPage(PER_PAGE);
         panelWidth = Math.min(540, width - 12);
         panelHeight = Math.min(344, height - 8);
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
         int noteHeight = font.split(help, panelWidth - 24).size() * font.lineHeight;
         int chapterTop = top + 23 + noteHeight;
-        int chapterWidth = (panelWidth - 24 - 2 * (Math.min(5, lesson.scenes().size()) - 1)) / Math.min(5, lesson.scenes().size());
-        for (int index = chapterPage * 5; index < Math.min(lesson.scenes().size(), (chapterPage + 1) * 5); index++) {
+        int chapterWidth = (panelWidth - 24 - 2 * (Math.min(PER_PAGE, lesson.scenes().size()) - 1)) / Math.min(PER_PAGE, lesson.scenes().size());
+        for (int index = chapterPage * PER_PAGE; index < Math.min(lesson.scenes().size(), (chapterPage + 1) * PER_PAGE); index++) {
             int chapter = index;
             Button button = Button.builder(lesson.scenes().get(index).title(), ignored -> {
                         playback.setScene(chapter);
                         setFocused(null);
                     })
-                    .bounds(left + 12 + (index % 5) * (chapterWidth + 2), chapterTop, chapterWidth, 20).build();
+                    .bounds(left + 12 + (index % PER_PAGE) * (chapterWidth + 2), chapterTop, chapterWidth, 20).build();
             chapters.add(addRenderableWidget(button));
         }
         sceneTop = chapterTop + 25;
@@ -84,11 +87,11 @@ public final class TutorialScreen extends FittedScreen {
     }
 
     @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        if (chapterPage != playback.sceneIndex() / 5) rebuildWidgets();
+        playback.onFrame(System.nanoTime());
+        if (chapterPage != playback.chapterPage(PER_PAGE)) rebuildWidgets();
         mouseX = fitMouse(mouseX); mouseY = fitMouse(mouseY);
         beginFit(graphics);
         try {
-        playback.onFrame(System.nanoTime());
         renderBackground(graphics);
         graphics.fill(left, top, left + panelWidth, top + panelHeight, theme.background());
         graphics.renderOutline(left, top, panelWidth, panelHeight, COPPER);
@@ -99,11 +102,16 @@ public final class TutorialScreen extends FittedScreen {
             y += font.lineHeight;
         }
         int chapter = playback.sceneIndex();
-        // Every lesson stays selectable; the current one is marked rather than greyed out.
-        for (int index = 0; index < chapters.size(); index++) {
-            int scene = chapterPage * 5 + index;
-            Component title = lesson.scenes().get(scene).title();
-            chapters.get(index).setMessage(scene == chapter ? Component.literal("\u25B6 ").append(title) : title);
+        if (chapter != displayedChapter) {
+            displayedChapter = chapter;
+            for (int index = 0; index < chapters.size(); index++) {
+                int scene = chapterPage * PER_PAGE + index;
+                Component label = lesson.scenes().get(scene).title();
+                Component visible = scene == chapter ? Component.literal("\u25B6 ").append(label) : label;
+                Button button = chapters.get(index);
+                button.setMessage(visible);
+                button.setTooltip(font.width(visible) > button.getWidth() - 8 ? Tooltip.create(label) : null);
+            }
         }
         previous.active = chapter > 0 || playback.elapsedSeconds() > 1;
         next.active = chapter < lesson.scenes().size() - 1;
@@ -116,9 +124,12 @@ public final class TutorialScreen extends FittedScreen {
         graphics.pose().pushPose();
         graphics.pose().translate(width / 2f - 240 * scale, sceneTop + (sceneHeight - 180 * scale) / 2f, 0);
         graphics.pose().scale(scale, scale, 1);
-        lesson.scenes().get(chapter).render(graphics, playback.elapsedSeconds());
-        graphics.pose().popPose();
-        graphics.disableScissor();
+        try {
+            lesson.scenes().get(chapter).render(graphics, playback.elapsedSeconds());
+        } finally {
+            graphics.pose().popPose();
+            graphics.disableScissor();
+        }
         int captionY = captionTop;
         for (var line : font.split(lesson.scenes().get(chapter).caption(playback.elapsedSeconds()), panelWidth - 24)) {
             graphics.drawString(font, line, left + 12, captionY, TEXT, false);

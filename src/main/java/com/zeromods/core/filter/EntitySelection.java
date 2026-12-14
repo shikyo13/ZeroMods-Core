@@ -15,12 +15,18 @@ public record EntitySelection(int categories, Age age, boolean inverted, boolean
         java.util.Objects.requireNonNull(scoreboardTag);java.util.Objects.requireNonNull(entityType);java.util.Objects.requireNonNull(itemType);
     }
     public boolean matches(Subject target, UUID owner) {
-        if(target==null || target.spectator() || exemptOwner && target.identity().equals(owner))return false;
-        boolean constraints=age==Age.ANY || target.living() && target.baby()==(age==Age.BABY);
-        if(!identity.isEmpty()) constraints &= target.identity().toString().equalsIgnoreCase(identity);
-        if(!scoreboardTag.isEmpty()) constraints &= target.scoreboardTag(scoreboardTag);
-        if(!entityType.isEmpty()) constraints &= target.entityType(entityType);
-        if(!itemType.isEmpty()) constraints &= target.itemType(itemType);
-        return FilterRule.result(true,(categories & target.category())!=0,constraints,inverted);
+        if (target == null || target.spectator() || exemptOwner && target.identity().equals(owner)) return false;
+        return matchesEligible(target);
+    }
+
+    boolean matchesEligible(Subject target) {
+        // Reject cheap mismatches before asking a game adapter for registry and tag lookups.
+        boolean selected = (categories & target.category()) != 0
+                && (age == Age.ANY || target.living() && target.baby() == (age == Age.BABY))
+                && (identity.isEmpty() || target.identity().toString().equalsIgnoreCase(identity))
+                && (scoreboardTag.isEmpty() || target.scoreboardTag(scoreboardTag))
+                && (entityType.isEmpty() || target.entityType(entityType))
+                && (itemType.isEmpty() || target.itemType(itemType));
+        return selected != inverted;
     }
 }
