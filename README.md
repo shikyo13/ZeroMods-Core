@@ -67,6 +67,10 @@ See [docs/extension-guide.md](docs/extension-guide.md) for the contracts and exa
 
 Source and extracted code remain copyright ZeroTheAbsolute and respective contributors. No broader redistribution license is granted by this development extraction.
 
+## Getting help
+
+For integration questions, ask in [ZeroNexus Discord](https://discord.gg/P82Rt5xS6e). Include the Minecraft version, loader and the mod that uses Core.
+
 ## Repository scope
 
 This repository contains library source, runtime assets, build files, and documentation. Keep test harnesses, demo projects, recordings, and publishing tooling in an external workspace.
