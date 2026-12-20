@@ -66,7 +66,7 @@ Implement `TutorialScene<GuiGraphics, Component>` with a stable scene ID, title,
 
 Use `seekAndPause(seconds)` for scrubbing. The next playback frame establishes a fresh clock, so paused time never advances the lesson. Compute the active chapter page after updating the clock and draw the caption for the same scene.
 
-Open `TutorialScreen` explicitly from a help button, supplying the parent screen, title, help text, theme and initial chapter. Core supplies chapter paging, pause/play, replay, previous/next, keyboard navigation and seeking. Scene content keeps a 480×180 design canvas; the player scales it to its viewport.
+Open `TutorialScreen` explicitly from a help button, supplying the parent screen, title, help text, theme and initial chapter. For an optional external help button, pass a `GuideLink` with a short label and an HTTPS address as the last constructor argument. Minecraft asks before opening the link. Canceling returns to the same chapter and playback state. Opening the link leaves the lesson paused. Core supplies chapter paging, pause/play, replay, previous/next, keyboard navigation and seeking. Scene content keeps a 480×180 design canvas; the player scales it to its viewport.
 
 Use `TutorialTimeline` for deterministic interpolation and `ModelPreview.item` for block/item assets. Supply every caption variant through `captions()` so longer captions do not collide with playback controls. Very long prose should be divided into steps.
 

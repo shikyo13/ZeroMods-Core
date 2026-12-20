@@ -19,6 +19,7 @@ public final class TutorialScreen extends FittedScreen {
     private final UiTheme theme;
     private final TutorialLesson<GuiGraphics, Component> lesson;
     private final Component help;
+    private final GuideLink support;
     private final Screen parent;
     private final TutorialPlaybackController playback;
     private final List<Button> chapters = new ArrayList<>();
@@ -32,7 +33,13 @@ public final class TutorialScreen extends FittedScreen {
 
     public TutorialScreen(Screen parent, Component title, Component help,
             TutorialLesson<GuiGraphics, Component> lesson, UiTheme theme, int chapter) {
+        this(parent, title, help, lesson, theme, chapter, null);
+    }
+
+    public TutorialScreen(Screen parent, Component title, Component help,
+            TutorialLesson<GuiGraphics, Component> lesson, UiTheme theme, int chapter, GuideLink support) {
         super(title);
+        this.support = support;
         this.parent = parent; this.lesson = lesson; this.theme = theme; this.help = help;
         ACCENT = theme.accent(); COPPER = theme.border(); TEXT = theme.text(); MUTED = theme.muted();
         this.playback = lesson.playback(chapter);
@@ -78,6 +85,9 @@ public final class TutorialScreen extends FittedScreen {
         transport(1, 1, "replay", ignored -> playback.replay());
         play = transport(2, 2, "pause", ignored -> playback.togglePaused());
         next = transport(3, 3, "next", ignored -> playback.next());
+        if (support != null) {
+            addRenderableWidget(support.button(this, playback, left + panelWidth - 148, controlsTop));
+        }
         addRenderableWidget(Button.builder(text("done"), ignored -> onClose())
                 .bounds(left + panelWidth - 76, controlsTop, 64, 22).build());
     }
