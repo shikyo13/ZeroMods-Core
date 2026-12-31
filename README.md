@@ -1,5 +1,11 @@
 # ZeroMods Core
 
+## Source versions
+
+This branch builds ZeroMods Core 0.1.5. The development reference covers 0.1.6, including guide links and additional contract checks.
+
+[Engineering guide](docs/engineering/index.md) · [Architecture diagrams](docs/engineering/Architecture.drawio) · `ce0d36dc78`
+
 <img align="right" src="docs/images/project-logo.png" width="128" height="128" alt="ZeroMods Core">
 
 Shared library mod for ZeroTheAbsolute's tech mods. Mod ID: `zeromodscore`.
