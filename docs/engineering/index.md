@@ -1,6 +1,6 @@
 # ZeroMods Core 0.1.6 documentation
 
-> **Development reference** `ce0d36dc78`. [Branch differences](../../README.md#source-versions).
+> **0.1.6 source** `ce0d36dc78`. [Source versions](../../README.md#source-versions).
 
 [Overview](Project-overview.md) · [Editable architecture](Architecture.drawio)
 
